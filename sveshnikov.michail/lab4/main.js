@@ -6,6 +6,7 @@ const gameList = document.querySelector('[data-testid="entity-list"]');
 const STORAGE_KEY = 'games';
 
 let games = loadGames();
+let isAddingGame = false;
 
 function loadGames() {
   const savedGames = localStorage.getItem(STORAGE_KEY);
@@ -67,7 +68,13 @@ function renderGames() {
         return;
       }
 
-      await addPlatformAsync(game, platform);
+      addPlatformButton.disabled = true;
+
+      try {
+        await addPlatformAsync(game, platform);
+      } finally {
+        addPlatformButton.disabled = false;
+      }
     });
 
     const removePlatformButton = document.createElement('button');
@@ -157,6 +164,10 @@ function removePlatformAsync(game, platform) {
 gameForm.addEventListener('submit', async (event) => {
   event.preventDefault();
 
+  if (isAddingGame) {
+    return;
+  }
+
   const formData = new FormData(gameForm);
 
   const title = formData.get('title').trim();
@@ -168,9 +179,14 @@ gameForm.addEventListener('submit', async (event) => {
 
   const game = new Game(title, [], releaseYear);
 
-  await addGameAsync(game);
+  isAddingGame = true;
 
-  gameForm.reset();
+  try {
+    await addGameAsync(game);
+    gameForm.reset();
+  } finally {
+    isAddingGame = false;
+  }
 });
 
 renderGames();
